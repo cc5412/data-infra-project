@@ -38,5 +38,5 @@ extra_instructions = """
 Borough names are stored in capital letters, like 'BRONX' and 'STATEN ISLAND'.
 """
 instructions = """
-Categories of fatalities are the columns of 'number_of_pedestrians_killed', 'number_of_cyclist_killed', and 'number_of_motorist_killed' found in car_crashes.
+Categories of fatalities such as pedestrian deaths, cyclist deaths, and motorists deaths are known through counts > 0 for 'number_of_pedestrians_killed', 'number_of_cyclist_killed', and/or 'number_of_motorist_killed'.
 """
