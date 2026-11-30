@@ -39,11 +39,14 @@ Pick your weakest answer. Change ONE thing, push, wait for the app to update (ab
 
 - [ ] the data dictionary (`docs/data_dictionary.md`): a clearer meaning, units or allowed values
 - [ ] `extra_instructions` in `app.toml`
-- [ ] a new or changed table in `project.toml`
+- [x] a new or changed table in `project.toml`
+
+The types of deaths were added as columns to the "crashes_deaths_top_zips" table. These columns already existed in the clean table, car_crashes.
 
 **Before:** (what it said) This data can't answer that. The tables only store the total number of fatalities (total_fatalities) for the top ZIP codes, but do not provide a breakdown of the types of deaths such as pedestrians, cyclists, or motorists for those specific top ZIP summary records.
 
-**After:** (what it says now)
+**After:** (what it says now) The ZIP codes with the highest number of fatalities—which all recorded 1 total fatality—saw a total of 5 pedestrian fatalities and 1 cyclist fatality. Specifically, pedestrian deaths occurred in ZIP codes 11421, 10026, 11203, 10002, and 11101, while a cyclist death occurred in ZIP code 10011.
+
 
 ## What leaves your control
 
