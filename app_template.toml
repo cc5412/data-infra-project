@@ -1,10 +1,10 @@
 # =============================================================================
 #  app.toml · YOUR APP SETTINGS
 #  This is the only app file you edit. app.py reads it and does the rest.
-#  Same rules as project.toml: text in "quotes", lists in [brackets], # for notes.
+#  Same rules as project_template.toml: text in "quotes", lists in [brackets], # for notes.
 #
 #  The app also reads two files you already have:
-#   - project.toml               to know which tables your pipeline publishes
+#   - project_template.toml               to know which tables your pipeline publishes
 #   - docs/data_dictionary.md    to know what every column means
 #  A clearer data dictionary means better answers. That's the whole lesson.
 # =============================================================================
