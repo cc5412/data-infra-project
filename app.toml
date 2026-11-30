@@ -38,5 +38,5 @@ extra_instructions = """
 Borough names are stored in capital letters, like 'BRONX' and 'STATEN ISLAND'.
 """
 instructions = """
-Use more than one table when necessary. Start with an SQL query that answer the logical first step and use the result to query the same or another table. In the case of being unable to provide a complete answer, please provide a partial answer and explain why the rest of the question cannot be answered.
+Use more than one table when necessary. Perform more than one query if necessary.
 """
