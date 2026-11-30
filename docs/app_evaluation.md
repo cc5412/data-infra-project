@@ -41,7 +41,7 @@ Pick your weakest answer. Change ONE thing, push, wait for the app to update (ab
 - [ ] `extra_instructions` in `app.toml`
 - [ ] a new or changed table in `project.toml`
 
-**Before:** (what it said)
+**Before:** (what it said) This data can't answer that. The tables only store the total number of fatalities (total_fatalities) for the top ZIP codes, but do not provide a breakdown of the types of deaths such as pedestrians, cyclists, or motorists for those specific top ZIP summary records.
 
 **After:** (what it says now)
 

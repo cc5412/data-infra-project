@@ -80,6 +80,9 @@
 | zip_code | text | ZIP code | 5 digits | 10026 |
 | borough | text | Borough the ZIP code is in | the five boroughs | QUEENS |
 | total_fatalities | number | All deaths from crashes in that ZIP in the past 30 days | count | 1 |
+| number_of_pedestrians_killed | integer | Number of pedestrians killed in the collision | 0 or greater | 0 |
+| number_of_cyclist_killed | integer | Number of cyclists killed in the collision | 0 or greater | 1 |
+| number_of_motorist_killed | integer | Number of motorists killed in the collision | 0 or greater | 0 |
 | crashes | integer | Car crashes in that ZIP in the last 30 days | count | 1 |
 
 ---
