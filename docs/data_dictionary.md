@@ -1,7 +1,5 @@
 # Data dictionary · NYC Car Crashes
 
-<!-- A filled-in version of data_dictionary.md. Example values are illustrative. -->
-
 ## Part 1 · About the project
 
 **Project:** Motor Vehicle Collisions as reported by the NYPD in the last 30 days, by borough and ZIP code.
@@ -26,25 +24,32 @@
 
 | Column | Type | What it means | Units or allowed values | Example |
 |---|---|---|---|---|
-| unique_key | text | The city's ID for the complaint | unique; never repeated | 63012345 |
-| created_date | timestamp | When the complaint was made | New York time | 2026-11-15 21:42:00 |
-| created_day | date | The day the complaint was made | date only | 2026-11-15 |
-| borough | text | Borough of the building | BRONX, BROOKLYN, MANHATTAN, QUEENS, STATEN ISLAND | BRONX |
-| incident_zip | text | ZIP code of the building | 5 digits; can be empty | 10467 |
+| crash_date | timestamp | When the crash occurred | New York time | 2026-11-15 00:00:00 
+| borough | text | Borough the crash occurred in | BRONX, BROOKLYN, MANHATTAN, QUEENS, STATEN ISLAND | BRONX |
+| zip_code | text | ZIP code the crash occurred in | 5 digits; can be empty | 10467 |
+| latitude | number | Latitude of the crash location | Decimal degrees; can be empty | 40.844975 |
+| longitude | number | Longitude of the crash location | Decimal degrees; can be empty | -73.902466 |
+| on_street_name | text | Street where the crash occurred | Street name; can be empty | WEBSTER AVE |
+| number_of_persons_injured | integer | Total number of persons injured in the collision | 0 or greater | 2 |
+| number_of_persons_killed | integer | Total number of persons killed in the collision | 0 or greater | 1 |
+| number_of_pedestrians_killed | integer | Number of pedestrians killed in the collision | 0 or greater | 0 |
+| number_of_cyclist_killed | integer | Number of cyclists killed in the collision | 0 or greater | 1 |
+| number_of_motorist_killed | integer | Number of motorists killed in the collision | 0 or greater | 0 |
+| collision_id | text | NYPD's ID for the collision report | unique; never repeated | 657844ebf7259194a1db52d09d4b8d31 |
 
 ### Table 2: `course.main.crashes_by_zip_day`
 
 **What it is:** A trend
 
-**One row is:** one borough on one day
+**One row is:** one zip code on one day
 
-**Built from:** heat_complaints
+**Built from:** car_crashes
 
 | Column | Type | What it means | Units or allowed values | Example |
 |---|---|---|---|---|
-| borough | text | Borough | the five boroughs | BROOKLYN |
-| created_day | date | Day | last 7 days | 2026-11-15 |
-| complaints | integer | Heat complaints in that borough that day | count | 412 |
+| zip_code | text | Zip code | 5 digits | 10467 |
+| crash_date |  timestamp | date | last 30 days | 2026-11-15 00:00:00 |
+| crashes | integer | Count of crashes in that zip code that day | 0 or positive whole numbers | 2 |
 
 ### Table 3: `course.main.crashes_borough_summary`
 
@@ -52,41 +57,42 @@
 
 **One row is:** one borough, over the last 7 days
 
-**Built from:** heat_complaints
+**Built from:** car_crashes
 
 | Column | Type | What it means | Units or allowed values | Example |
 |---|---|---|---|---|
 | borough | text | Borough | the five boroughs | BRONX |
-| total_complaints | integer | All heat complaints in the 7 days | count | 3,420 |
-| avg_per_day | number | Average complaints per day | count per day, 1 decimal | 488.6 |
-| pct_of_city | number | This borough's share of all complaints in the city | percent, 0–100; the five add to 100 | 31.4 |
-| zip_codes_affected | integer | ZIP codes with at least one complaint | count | 25 |
+| total_crashes | integer | All car crashes in the past 30 days | count | 765 |
+| avg_per_day | number | Average number of crashes per day | count per day, 1 decimal | 38.5 |
+| pct_of_city | number | This borough's share of all crashes in the city | percent, 0–100; the five add to 100 | 31.4 |
+| zip_codes_affected | integer | ZIP codes with at least one crash | count | 25 |
 
 ### Table 4: `course.main.crashes_deaths_top_zips`
 
 **What it is:** A ranking
 
-**One row is:** one ZIP code (top 20 only)
+**One row is:** one ZIP code (top 10 only)
 
-**Built from:** heat_complaints
+**Built from:** car_crashes
 
 | Column | Type | What it means | Units or allowed values | Example |
 |---|---|---|---|---|
-| incident_zip | text | ZIP code | 5 digits | 10467 |
-| borough | text | Borough the ZIP is in | the five boroughs | BRONX |
-| complaints | integer | Heat complaints in that ZIP in the 7 days | count | 298 |
+| zip_code | text | ZIP code | 5 digits | 10026 |
+| borough | text | Borough the ZIP code is in | the five boroughs | QUEENS |
+| total_fatalities | number | All deaths from crashes in that ZIP in the past 30 days | count | 1 |
+| crashes | integer | Car crashes in that ZIP in the last 30 days | count | 1 |
 
 ---
 
 ## Part 3 · What this data can't tell you
 
-1. Only the last 30 days. It can't show last year's data or compare years.
-2. A complaint is a call, not a confirmed problem. Several tenants in one building can complain about the same outage.
-3. Counts aren't adjusted for population or number of buildings, so bigger boroughs will naturally have more.
+1. Only the last 30 days. It can't show data from previous months or years.
+2. A crash is a report for a collillion where someone is injured or killed, or where there is at least $1000 worth of damage. Any crash without injury or death or with damage worth less than $1000 could potentially not be reported.
+3. Counts aren't adjusted for cars on the road, locations of highways, or zip code area sizes, so bigger areas with more traffic might have more crashes.
 
 ## Part 4 · Example questions it can answer
 
-1. Which borough had the most heat complaints this week? (heat_borough_summary)
-2. What share of complaints came from the Bronx? (heat_borough_summary)
-3. Which five ZIP codes were hardest hit? (heat_top_zips)
-4. Were complaints rising or falling over the week in Brooklyn? (heat_by_borough_day)
+1. What was the average number of car crashes in Brooklyn in the last month? (crashes_borough_summary)
+2. How many people have died in NYC from car crashes in the last month? ()
+3. Which ten ZIP codes had the highest number of fatalities? (crashes_deaths_top_zips)
+4. What day in the last month had the most car crashes? (crashes_by_zip_day)
