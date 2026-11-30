@@ -55,7 +55,7 @@
 
 **What it is:** Key metrics
 
-**One row is:** one borough, over the last 7 days
+**One row is:** one borough, over the last 30 days
 
 **Built from:** car_crashes
 
@@ -93,6 +93,6 @@
 ## Part 4 · Example questions it can answer
 
 1. What was the average number of car crashes in Brooklyn in the last month? (crashes_borough_summary)
-2. How many people have died in NYC from car crashes in the last month? ()
+2. How many people have died in NYC from car crashes in the last month? (car_crashes)
 3. Which ten ZIP codes had the highest number of fatalities? (crashes_deaths_top_zips)
 4. What day in the last month had the most car crashes? (crashes_by_zip_day)
