@@ -10,16 +10,16 @@
 # =============================================================================
 
 # What people see at the top of your app
-title       = "NYC heat complaints, this week"
-description = "Ask about heat and hot water complaints made to NYC 311 in the last 7 days."
+title       = "Car crashes in NYC this month"
+description = "Ask about motor vehicle collisions that occurred in NYC 311 in the last 30 days."
 
 # Three to five questions your app answers well. They show up as buttons.
 # Tip: start with the findings from docs/findings.md.
 examples = [
-  "Which borough had the most heat complaints this week?",
-  "What share of complaints came from the Bronx?",
-  "Which five ZIP codes were hardest hit?",
-  "How many complaints came in each day, citywide?",
+  "What was the average number of car crashes in Brooklyn in the last month?",
+  "How many people have died in NYC from car crashes in the last month?",
+  "Which ten ZIP codes had the highest number of fatalities?",
+  "What day in the last month had the most car crashes?",
 ]
 
 # The AI model. Free-tier Gemini models as of November 2026 (Google changes limits often):

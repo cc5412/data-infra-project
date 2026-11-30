@@ -1,26 +1,26 @@
-# Data dictionary · EXAMPLE (NYC 311 heat complaints, class demo)
+# Data dictionary · NYC Car Crashes
 
 <!-- A filled-in version of data_dictionary.md. Example values are illustrative. -->
 
 ## Part 1 · About the project
 
-**Project:** Heat and hot water complaints made to NYC 311 in the last 7 days, by borough and ZIP code.
+**Project:** Motor Vehicle Collisions as reported by the NYPD in the last 30 days, by borough and ZIP code.
 
-**Source:** NYC Open Data, 311 Service Requests (dataset erm2-nwe9), https://data.cityofnewyork.us/resource/erm2-nwe9.json
+**Source:** NYC Open Data, Motor Vehicle Collisions - Crashes (dataset h9gi-nx95), https://data.cityofnewyork.us/resource/h9gi-nx95.json
 
-**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 7 days of complaints, so older days drop off.
+**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 30 days of crashes, so older days drop off.
 
-**Removed on purpose:** Complaints with borough "UNSPECIFIED", because they can't be placed in a borough. Only complaint type "HEAT/HOT WATER" is kept.
+**Removed on purpose:** Crashes with zip code "UNSPECIFIED", because they can't be placed in a zip code. For the counts of fatalities and injuries, only "number_of_persons_injured, number_of_persons_killed, number_of_pedestrians_killed, number_of_cyclist_killed," and "number_of_motorist_killed" are kept.
 
 ---
 
 ## Part 2 · The tables
 
-### Table 1: `course.main.heat_complaints`
+### Table 1: `course.main.car_crashes`
 
 **What it is:** The clean table
 
-**One row is:** one complaint
+**One row is:** one motor vehicle collision as reported by the NYPD.
 
 **Built from:** raw
 
@@ -32,7 +32,7 @@
 | borough | text | Borough of the building | BRONX, BROOKLYN, MANHATTAN, QUEENS, STATEN ISLAND | BRONX |
 | incident_zip | text | ZIP code of the building | 5 digits; can be empty | 10467 |
 
-### Table 2: `course.main.heat_by_borough_day`
+### Table 2: `course.main.crashes_by_zip_day`
 
 **What it is:** A trend
 
@@ -46,7 +46,7 @@
 | created_day | date | Day | last 7 days | 2026-11-15 |
 | complaints | integer | Heat complaints in that borough that day | count | 412 |
 
-### Table 3: `course.main.heat_borough_summary`
+### Table 3: `course.main.crashes_borough_summary`
 
 **What it is:** Key metrics
 
@@ -62,7 +62,7 @@
 | pct_of_city | number | This borough's share of all complaints in the city | percent, 0–100; the five add to 100 | 31.4 |
 | zip_codes_affected | integer | ZIP codes with at least one complaint | count | 25 |
 
-### Table 4: `course.main.heat_top_zips`
+### Table 4: `course.main.crashes_deaths_top_zips`
 
 **What it is:** A ranking
 
@@ -80,7 +80,7 @@
 
 ## Part 3 · What this data can't tell you
 
-1. Only the last 7 days. It can't show last winter or compare years.
+1. Only the last 30 days. It can't show last year's data or compare years.
 2. A complaint is a call, not a confirmed problem. Several tenants in one building can complain about the same outage.
 3. Counts aren't adjusted for population or number of buildings, so bigger boroughs will naturally have more.
 

@@ -59,7 +59,7 @@ def secret(name):
 settings = read_toml("app.toml")
 project = read_toml("project_template.toml")
 TABLES = [t["name"] for t in project.get("tables", [])]
-DICTIONARY = read_text("docs/data_dictionary.md")
+DICTIONARY = read_text("docs/data_dictionary_example.md")
 MODELS = settings.get("models", ["gemini-3.5-flash-lite", "gemini-3.8-flash"])
 MAX_ROWS = int(settings.get("max_rows", 200))
 
