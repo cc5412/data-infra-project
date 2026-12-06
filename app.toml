@@ -10,16 +10,17 @@
 # =============================================================================
 
 # What people see at the top of your app
-title       = "Car crashes in NYC this month"
-description = "Ask about motor vehicle collisions that occurred in NYC in the last 30 days."
+title       = "Street safety in NYC and Manhattan CB3"
+description = "Ask about recent motor vehicle collisions across NYC and in Manhattan Community Board 3 (CB3), and about 311 complaints in CB3: curb and sidewalk conditions, vehicle noise, speeding, and stoplight violations."
 
-# Three to five questions your app answers well. They show up as buttons.
-# Tip: start with the findings from docs/findings.md.
+# Up to six questions your app answers well. They show up as buttons.
 examples = [
-  "What was the average number of car crashes in Brooklyn in the last month?",
   "How many people have died in NYC from car crashes in the last month?",
   "Which ten ZIP codes had the highest number of fatalities?",
-  "What day in the last month had the most car crashes?",
+  "Which streets in CB3 had the most crashes and injuries?",
+  "What are the most common 311 complaints in CB3?",
+  "Do CB3 crashes and chronic speeding complaints happen on the same days?",
+  "Map the chronic speeding and stoplight complaints in CB3 near the most crashes.",
 ]
 
 # The AI model. Free-tier Gemini models as of November 2026 (Google changes limits often):
@@ -31,11 +32,32 @@ models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
 # Guardrail: the most rows any answer can return
 max_rows = 200
 
-# Optional: extra instructions for the AI, in plain English.
-# Use this to fix answers that came out wrong in your evaluation.
-# Example: "Borough names are stored in capitals, like 'BRONX'."
+# Extra instructions for the AI that writes the SQL.
+# Column meanings belong in docs/data_dictionary.md; rules for HOW to answer belong here.
 extra_instructions = """
 Borough names are stored in capital letters, like 'BRONX' and 'STATEN ISLAND'.
 
 Categories of fatalities such as pedestrian deaths, cyclist deaths, and motorists deaths are known through counts > 0 for 'number_of_pedestrians_killed', 'number_of_cyclist_killed', and/or 'number_of_motorist_killed'.
+
+CRASHES: ALL OF NYC VS CB3
+- car_crashes, crashes_by_zip_day, crashes_borough_summary and crashes_deaths_top_zips cover all of NYC.
+- car_crashes has a boolean column in_cb3: TRUE if the crash happened inside Manhattan Community Board 3 (CB3), FALSE if outside, and NULL if the crash had no coordinates.
+- Only filter on in_cb3 when the question mentions CB3 or Community Board 3, or compares crashes with 311 complaints. Write it as WHERE in_cb3. For crashes outside CB3 write WHERE in_cb3 IS FALSE. Otherwise answer for all of NYC.
+- Prefer these CB3 tables when they hold the answer: cb3_crashes_by_day, cb3_crashes_by_street, cb3_daily_crash_vs_311, cb3_crash_311_correlation, cb3_complaint_crash_proximity.
+
+311 COMPLAINTS
+- Tables whose names start with request or requests hold 311 complaints for CB3 only. 311 data does not exist for anywhere else, so if a question asks for 311 data outside CB3, set answerable to false.
+
+DATES
+- Use current_date for today. "The last month" means the most recent 30 days: crash_date >= current_date - INTERVAL 30 DAY (created_date for 311).
+
+CHARTS AND MAPS
+- For a line chart over time, select only the date column and number columns (not weekday), unless the question compares categories over time.
+- To compare crashes with complaints over time, use cb3_daily_crash_vs_311 and select day plus the number columns being compared.
+- For questions about correlation, use cb3_crash_311_correlation and set chart to "none".
+- For a map of complaint locations, use cb3_complaint_crash_proximity: select latitude, longitude, descriptor, complaint_day, then crashes_within_150m as the first number column. Do not select unique_key.
+
+Use the same place name as the question (NYC, a borough, or Manhattan Community Board 3).
+
+If the rows hold a correlation, say whether it is weak (under about 0.3 in size), moderate, or strong, give the number of days compared, and say that correlation does not show that one thing causes the other. If fewer than 60 days were compared, say the sample is small.
 """

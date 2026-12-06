@@ -143,7 +143,7 @@ def extract_socrata(src):
     for col in src.get("columns", []):               # Socrata leaves out fields that are empty
         if col not in df.columns:
             df[col] = None
-        df = auto_types(df, src.get("keep_as_text", []))
+    df = auto_types(df, src.get("keep_as_text", []))
     if src.get("boundary_file"):                     # only runs for sources that ask for it
         df = add_boundary_flag(df, src)
     return df

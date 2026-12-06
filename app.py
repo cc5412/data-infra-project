@@ -184,6 +184,7 @@ def explain(question, sql, df):
     prompt = f"""Answer the question in 1 to 3 plain-English sentences for a non-technical reader,
 using ONLY the rows below. Include the key numbers. If there are no rows, say no matching data
 was found. Don't mention SQL.
+{settings.get("explain_instructions", "").strip()}
 
 QUESTION: {question}
 ROWS ({len(df)} total, first 50 shown):
@@ -272,16 +273,19 @@ def chart_for(df, prefer=None):
     y = nums[0]
     if dates and prefer != "bar":
         x = dates[0]
-        enc = dict(x=alt.X(x, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
         series = [c for c in cats if 1 < df[c].nunique() <= 8]
+        if not series and 2 <= len(nums) <= 4 and df[x].is_unique:
+            # several number columns over time: draw one line for each
+            long = df.melt(id_vars=[x], value_vars=nums, var_name="measure", value_name="value")
+            return (alt.Chart(long).mark_line(point=True)
+                    .encode(x=alt.X(x, title=x), y=alt.Y("value", title=None),
+                            color=alt.Color("measure", title=None),
+                            tooltip=[x, "measure", "value"])
+                    .properties(width="container", height=280))
+        enc = dict(x=alt.X(x, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
         if series:
             enc["color"] = alt.Color(series[0], title=series[0])
         return alt.Chart(df).mark_line(point=True).encode(**enc).properties(width="container", height=280)
-    if (cats or dates) and len(df) <= 30 and prefer != "line":
-        x = (cats or dates)[0]
-        return (alt.Chart(df).mark_bar().encode(
-                    x=alt.X(x, sort=None, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
-                .properties(width="container", height=280))
     return None
 
 

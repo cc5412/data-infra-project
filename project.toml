@@ -36,9 +36,9 @@ columns = ["crash_date", "borough", "zip_code", "latitude", "longitude", "on_str
 
 # Optional: only recent rows. Remove these two lines to take all dates.
 date_column = "crash_date"
-days_back = 30
+days_back = 365
 
-max_rows = 20000                # a safety limit on how many rows to fetch
+max_rows = 100000                # a safety limit on how many rows to fetch
 
 boundary_file  = "data/boundaries/Community_Districts_20261205.geojson"
 boundary_field = "boro_cd"
@@ -110,13 +110,12 @@ AND (
             )
             OR
             (
-                complaint_type = 'Traffic'
+                complaint_type = 'Traffic'      # Not including 'Truck Route Violation' because it is over 80% of complaints in a year.
                 AND descriptor IN (
                     'Chronic Speeding',
                     'Chronic Stoplight Violation',
                     'Congestion/Gridlock',
-                    'Drag Racing',
-                    'Truck Route Violation'
+                    'Drag Racing'
                 )
             )
         )
@@ -125,8 +124,8 @@ AND (
 """
 
 date_column = "created_date"
-days_back = 30
-max_rows = 20000
+days_back = 365
+max_rows = 50000
 
 
 # -----------------------------------------------------------------------------
@@ -276,7 +275,7 @@ name = "crashes_by_zip_day"
 sql  = """
 SELECT zip_code, crash_date, count(*) AS crashes
 FROM car_crashes
-WHERE zip_code IS NOT NULL
+WHERE zip_code IS NOT NULL AND zip_code <> 'UNSPECIFIED'
 GROUP BY zip_code, crash_date
 """
 
@@ -290,6 +289,7 @@ SELECT borough,
        round(100.0 * count(*) / sum(count(*)) OVER (), 1)   AS pct_of_city,
        count(DISTINCT zip_code)                             AS zip_codes_affected
 FROM car_crashes
+WHERE zip_code IS NOT NULL AND zip_code <> 'UNSPECIFIED'
 GROUP BY borough
 ORDER BY total_crashes DESC
 """
@@ -307,7 +307,7 @@ SELECT
     SUM(number_of_motorist_killed) AS motorist_fatalities,
     COUNT(*) AS crashes
 FROM car_crashes
-WHERE number_of_persons_killed > 0
+WHERE number_of_persons_killed > 0 AND zip_code IS NOT NULL AND zip_code <> 'UNSPECIFIED'
 GROUP BY borough, zip_code
 ORDER BY total_fatalities DESC
 LIMIT 10
@@ -409,6 +409,124 @@ ORDER BY total_service_requests DESC
 LIMIT 10
 """
 
+# Joined tables: CB3 crashes vs. 311 chronic speeding / stoplight complaints.
+
+# (a) One row per day: crashes next to complaint counts. Days with nothing show 0, not missing.
+#     The date range stops at the older of the two datasets' latest dates, so a lag in one
+#     doesn't show up as fake zeros.
+[[tables]]
+name = "cb3_daily_crash_vs_311"
+sql = """
+WITH bounds AS (
+    SELECT
+        greatest(
+            (SELECT min(CAST(crash_date AS DATE)) FROM car_crashes),
+            (SELECT min(CAST(created_date AS DATE)) FROM requests_311)
+        ) AS first_day,
+        least(
+            (SELECT max(CAST(crash_date AS DATE)) FROM car_crashes),
+            (SELECT max(CAST(created_date AS DATE)) FROM requests_311)
+        ) AS last_day
+),
+days AS (
+    SELECT CAST(unnest(generate_series(first_day, last_day, INTERVAL 1 DAY)) AS DATE) AS day
+    FROM bounds
+),
+complaints AS (
+    SELECT
+        CAST(created_date AS DATE) AS day,
+        count(*) FILTER (WHERE descriptor = 'Chronic Speeding') AS chronic_speeding,
+        count(*) FILTER (WHERE descriptor = 'Chronic Stoplight Violation') AS chronic_stoplight
+    FROM requests_311
+    GROUP BY 1
+)
+SELECT
+    d.day,
+    dayname(d.day) AS weekday,
+    coalesce(c.crashes, 0) AS crashes,
+    coalesce(c.injuries, 0) AS injuries,
+    coalesce(c.deaths, 0) AS deaths,
+    coalesce(k.chronic_speeding, 0) AS chronic_speeding_requests,
+    coalesce(k.chronic_stoplight, 0) AS chronic_stoplight_requests
+FROM days d
+LEFT JOIN cb3_crashes_by_day c ON c.crash_day = d.day
+LEFT JOIN complaints k ON k.day = d.day
+ORDER BY d.day
+"""
+
+# (b) Correlations: same day, complaints the day after a crash, and 7-day rolling totals.
+#     correlation runs from -1 to 1; NULL means one series never changed (e.g. no complaints at all).
+[[tables]]
+name = "cb3_crash_311_correlation"
+sql = """
+WITH d AS (
+    SELECT
+        day,
+        crashes,
+        chronic_speeding_requests AS speeding,
+        chronic_stoplight_requests AS stoplight,
+        lead(chronic_speeding_requests, 1) OVER (ORDER BY day) AS speeding_next_day,
+        lead(chronic_stoplight_requests, 1) OVER (ORDER BY day) AS stoplight_next_day,
+        count(*) OVER w AS window_days,
+        sum(crashes) OVER w AS crashes_7d,
+        sum(chronic_speeding_requests) OVER w AS speeding_7d,
+        sum(chronic_stoplight_requests) OVER w AS stoplight_7d
+    FROM cb3_daily_crash_vs_311
+    WINDOW w AS (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)
+)
+SELECT 'Chronic Speeding' AS descriptor, 'same day' AS comparison,
+       count(*) AS days_compared, round(corr(crashes, speeding), 2) AS correlation FROM d
+UNION ALL
+SELECT 'Chronic Speeding', 'complaints the day after crashes',
+       count(speeding_next_day), round(corr(crashes, speeding_next_day), 2) FROM d
+UNION ALL
+SELECT 'Chronic Speeding', '7-day rolling totals',
+       count(*) FILTER (WHERE window_days = 7),
+       round(corr(crashes_7d, speeding_7d) FILTER (WHERE window_days = 7), 2) FROM d
+UNION ALL
+SELECT 'Chronic Stoplight Violation', 'same day',
+       count(*), round(corr(crashes, stoplight), 2) FROM d
+UNION ALL
+SELECT 'Chronic Stoplight Violation', 'complaints the day after crashes',
+       count(stoplight_next_day), round(corr(crashes, stoplight_next_day), 2) FROM d
+UNION ALL
+SELECT 'Chronic Stoplight Violation', '7-day rolling totals',
+       count(*) FILTER (WHERE window_days = 7),
+       round(corr(crashes_7d, stoplight_7d) FILTER (WHERE window_days = 7), 2) FROM d
+"""
+
+# (c) One row per chronic speeding / stoplight complaint: CB3 crashes within 150 m of it.
+#     Distance is approximate (1 degree latitude is about 111,000 m, 1 degree longitude about 84,000 m at NYC's latitude).
+#     To change the radius, edit the 150 below and the column names.
+[[tables]]
+name = "cb3_complaint_crash_proximity"
+sql = """
+WITH c AS (
+    SELECT unique_key, CAST(created_date AS DATE) AS complaint_day, descriptor, latitude, longitude
+    FROM requests_311
+    WHERE descriptor IN ('Chronic Speeding', 'Chronic Stoplight Violation')
+      AND latitude IS NOT NULL AND longitude IS NOT NULL
+),
+k AS (
+    SELECT collision_id, latitude, longitude, number_of_persons_injured, number_of_persons_killed
+    FROM car_crashes
+    WHERE in_cb3 AND latitude IS NOT NULL AND longitude IS NOT NULL
+)
+SELECT
+    c.unique_key,
+    c.complaint_day,
+    c.descriptor,
+    c.latitude,
+    c.longitude,
+    count(k.collision_id) AS crashes_within_150m,
+    coalesce(sum(k.number_of_persons_injured), 0) AS injuries_within_150m,
+    coalesce(sum(k.number_of_persons_killed), 0) AS deaths_within_150m
+FROM c
+LEFT JOIN k
+  ON sqrt(pow((c.latitude - k.latitude) * 111000, 2) + pow((c.longitude - k.longitude) * 84000, 2)) <= 150
+GROUP BY c.unique_key, c.complaint_day, c.descriptor, c.latitude, c.longitude
+ORDER BY crashes_within_150m DESC
+"""
 
 # -----------------------------------------------------------------------------
 # 4. REPORT (optional): questions the pipeline answers at the end of each run
@@ -468,4 +586,20 @@ SELECT
     service_requests
 FROM request_by_type_day
 ORDER BY complaint_date, complaint_type
+"""
+
+[[report]]
+question = "Do CB3 crashes track chronic speeding and stoplight complaints?"
+sql = """
+SELECT descriptor, comparison, days_compared, correlation
+FROM cb3_crash_311_correlation
+ORDER BY descriptor, comparison
+"""
+
+[[report]]
+question = "Which chronic speeding or stoplight complaint locations have the most crashes within 150 meters?"
+sql = """
+SELECT complaint_day, descriptor, crashes_within_150m, injuries_within_150m, deaths_within_150m
+FROM cb3_complaint_crash_proximity
+ORDER BY crashes_within_150m DESC
 """
