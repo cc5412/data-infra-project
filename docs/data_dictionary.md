@@ -1,26 +1,47 @@
-# Data dictionary · NYC Car Crashes
+# Data dictionary · NYC Car Crashes and Manhattan CB3 311 Complaints
 
 ## Part 1 · About the project
 
-**Project:** Motor Vehicle Collisions as reported by the NYPD in the last 30 days, by borough and ZIP code.
+**Project:** Motor Vehicle Collisions as reported by the NYPD in the last year, by borough and ZIP code, and 311 service requests in Manhattan Community Board 3 (CB3: the Lower East Side, East Village and Chinatown). The two are compared in CB3.
 
-**Source:** NYC Open Data, Motor Vehicle Collisions - Crashes (dataset h9gi-nx95), https://data.cityofnewyork.us/resource/h9gi-nx95.json
+**Sources:** NYC Open Data, Motor Vehicle Collisions - Crashes (dataset h9gi-nx95), https://data.cityofnewyork.us/resource/h9gi-nx95.json
+ NYC Open Data, 311 Service Requests from 2010 to Present (dataset erm2-nwe9), https://data.cityofnewyork.us/resource/erm2-nwe9.json
 
-**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 30 days of crashes, so older days drop off.
+**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 365 days of data, so older days drop off.
 
-**Removed on purpose:** Crashes with zip code "UNSPECIFIED", because they can't be placed in a zip code. For the counts of fatalities and injuries, only "number_of_persons_injured, number_of_persons_killed, number_of_pedestrians_killed, number_of_cyclist_killed," and "number_of_motorist_killed" are kept.
+**Citywide vs CB3:**
+- The crash tables `car_crashes`, `crashes_by_zip_day`, `crashes_borough_summary` and `crashes_deaths_top_zips` cover all of NYC.
+- `car_crashes` has a True/False column, `in_cb3`, that marks crashes inside the CB3 boundary (NYC Community District 103). It is worked out by checking each crash's latitude and longitude against the official boundary file.
+- Tables starting with `cb3_` use only crashes inside CB3.
+- All 311 tables (names starting with `request` or `requests`) are for CB3 only. There is no 311 data for any other part of the city.
 
+**Removed on purpose:**
+- For the counts of fatalities and injuries, only "number_of_persons_injured, number_of_persons_killed, number_of_pedestrians_killed, number_of_cyclist_killed," and "number_of_motorist_killed" are kept.
+- 311 requests are limited to CB3 and to these complaint types and descriptors only (all other 311 complaints are not in the data):
+
+| complaint_type | agency | descriptors included |
+|---|---|---|
+| Curb Condition | DOT | Broken Curb, Curb Defect-Metal Protruding, Curb Violation |
+| Sidewalk Condition | DOT | Broken Sidewalk (only where location_type is Sidewalk or Overpass) |
+| Noise - Commercial | NYPD | Car/Truck Horn, Car/Truck Music |
+| Noise - Vehicle | NYPD | Car/Truck Horn, Car/Truck Music, Engine Idling |
+| Traffic | NYPD | Chronic Speeding, Chronic Stoplight Violation, Congestion/Gridlock, Drag Racing, Truck Route Violation |
+ 
+- Crashes with no ZIP code, or with ZIP code "UNSPECIFIED", are left out of the three ZIP-based tables (`crashes_by_zip_day`, `crashes_borough_summary`, `crashes_deaths_top_zips`), because they can't be placed in a ZIP code. They are still in `car_crashes`.
+- Only these injury and fatality counts are kept: number_of_persons_injured, number_of_persons_killed, number_of_pedestrians_killed, number_of_cyclist_killed and number_of_motorist_killed.
+ 
 ---
 
 ## Part 2 · The tables
 
+## Crash tables (all of NYC)
 ### Table 1: `course.main.car_crashes`
 
 **What it is:** The clean table
 
-**One row is:** one motor vehicle collision as reported by the NYPD.
+**One row is:** one motor vehicle collision as reported by the NYPD, anywhere in NYC.
 
-**Built from:** raw
+**Built from:** raw_crashes
 
 | Column | Type | What it means | Units or allowed values | Example |
 |---|---|---|---|---|

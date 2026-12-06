@@ -110,7 +110,7 @@ AND (
             )
             OR
             (
-                complaint_type = 'Traffic'      # Not including 'Truck Route Violation' because it is over 80% of complaints in a year.
+                complaint_type = 'Traffic'
                 AND descriptor IN (
                     'Chronic Speeding',
                     'Chronic Stoplight Violation',
@@ -122,6 +122,8 @@ AND (
     )
 )
 """
+
+# Not including 'Truck Route Violation' under 'Traffic' because it is over 80% of complaints in a year.
 
 date_column = "created_date"
 days_back = 365
@@ -547,7 +549,7 @@ question = "Which ZIP code has the most fatalities for car crashes?"
 sql = """
 SELECT zip_code, borough, total_fatalities
 FROM crashes_deaths_top_zips
-ORDER BY crashes DESC
+ORDER BY total_fatalities DESC
 LIMIT 10
 """
 
