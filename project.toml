@@ -1,5 +1,5 @@
 # =============================================================================
-#  project.toml · YOUR PROJECT SETTINGS
+#  project.toml · PROJECT SETTINGS
 #  This is the only file you edit. pipeline.py reads it and does the rest.
 #
 #  Rules of the format:
@@ -7,19 +7,20 @@
 #   - Lines starting with # are notes for people; the computer ignores them.
 #   - SQL that spans several lines goes between triple quotes: """ ... """
 #
-#  This example: NYC 311 heat and hot water complaints from the last 7 days.
 #  To see any API's columns before filling this in, run:  python pipeline.py --preview
 # =============================================================================
 
 #short name: lowercase, no spaces
 
 [project]
-name = "nyc_crashes"
+name = "MNcb3_safety"
 
 # -----------------------------------------------------------------------------
 # 1. SOURCE: where the data comes from
 # -----------------------------------------------------------------------------
-[source]
+[[sources]]
+name = "motor_vehicle_collisions"
+table = "raw_crashes"
 type = "socrata"                # "socrata" for NYC Open Data and most city portals,
                                 # "worldbank" for the World Bank (see examples/)
 
@@ -39,6 +40,88 @@ days_back = 30
 
 max_rows = 20000                # a safety limit on how many rows to fetch
 
+# SECOND SOURCE: NYC 311 complaints relevant to Manhattan CB3
+
+[[sources]]
+name = "nyc_311"
+table = "raw_311"
+type = "socrata"
+url = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
+
+columns = [
+    "unique_key",
+    "created_date",
+    "closed_date",
+    "agency",
+    "complaint_type",
+    "descriptor",
+    "location_type",
+    "community_board",
+    "incident_zip",
+    "latitude",
+    "longitude",
+    "status"
+]
+
+filter = """
+community_board = '03 MANHATTAN'
+AND (
+    (
+        agency = 'DOT'
+        AND (
+            (
+                complaint_type = 'Curb Condition'
+                AND descriptor IN (
+                    'Broken Curb',
+                    'Curb Defect-Metal Protruding',
+                    'Curb Violation'
+                )
+            )
+            OR
+            (
+                complaint_type = 'Sidewalk Condition'
+                AND descriptor = 'Broken Sidewalk'
+                AND location_type IN ('Overpass', 'Sidewalk')
+            )
+        )
+    )
+    OR
+    (
+        agency = 'NYPD'
+        AND (
+            (
+                complaint_type = 'Noise - Commercial'
+                AND descriptor IN ('Car/Truck Horn', 'Car/Truck Music')
+            )
+            OR
+            (
+                complaint_type = 'Noise - Vehicle'
+                AND descriptor IN (
+                    'Car/Truck Horn',
+                    'Car/Truck Music',
+                    'Engine Idling'
+                )
+            )
+            OR
+            (
+                complaint_type = 'Traffic'
+                AND descriptor IN (
+                    'Chronic Speeding',
+                    'Chronic Stoplight Violation',
+                    'Congestion/Gridlock',
+                    'Drag Racing',
+                    'Truck Route Violation'
+                )
+            )
+        )
+    )
+)
+"""
+
+date_column = "created_date"
+days_back = 30
+max_rows = 20000
+
 
 # -----------------------------------------------------------------------------
 # 2. CHECKS: the rules that define "ready" (at least five)
@@ -46,21 +129,24 @@ max_rows = 20000                # a safety limit on how many rows to fetch
 #    Each check is SQL that COUNTS PROBLEM ROWS. 0 problems = PASS.
 #    If any check fails, the run stops and nothing is published.
 # -----------------------------------------------------------------------------
+
+# 5 checks for crash data.
+
 [[checks]]
 name = "completeness: crash_date is not missing"
 why  = "Missing crash dates would not allow analysis of collisions over time or to be able to assign them to a specific reporting period."
-sql  = "SELECT count(*) FROM raw WHERE crash_date IS NULL"
+sql  = "SELECT count(*) FROM raw_crashes WHERE crash_date IS NULL"
 
 [[checks]]
 name = "keys unique: collision_id is unique"
 why  = "Duplicate collision IDs could cause crashes to be counted more than once, inflating collision totals and related statistics."
-sql  = "SELECT count(*) - count(DISTINCT collision_id) FROM raw"
+sql  = "SELECT count(*) - count(DISTINCT collision_id) FROM raw_crashes"
 
 [[checks]]
 name = "valid range: injury and fatality counts are nonnegative"
 why  = "Negative injury or fatality counts would be errors and distort calculations of the number of people injured or killed."
 sql  = """
-SELECT count(*) FROM raw
+SELECT count(*) FROM raw_crashes
         WHERE number_of_persons_injured < 0
         OR number_of_persons_killed < 0
         OR number_of_pedestrians_killed < 0
@@ -72,7 +158,7 @@ SELECT count(*) FROM raw
 name = "allowed values: zip_code is a valid NYC ZIP code or NULL"
 why  = "Unexpected zip codes names could lead to incorrect geographic classifications and inconsistent comparisons."
 sql  = """
-SELECT count(*) FROM raw
+SELECT count(*) FROM raw_crashes
         WHERE zip_code IS NOT NULL
             AND NOT (
                 -- Manhattan
@@ -105,8 +191,39 @@ sql  = """
 SELECT CASE
         WHEN max(crash_date) >= current_date - INTERVAL 30 DAY
         THEN 0 ELSE 1 END
-        FROM raw
+        FROM raw_crashes
 """
+
+# 5 checks for 311 data.
+
+[[checks]]
+name = "completeness: enough 311 rows arrived"
+why  = "A near-empty download means something went wrong at the source"
+sql  = "SELECT CASE WHEN count(*) >= 100 THEN 0 ELSE 1 END FROM raw_311"
+
+[[checks]]
+name = "keys unique: unique_key is never missing or repeated"
+why  = "Each service request or complaint must be counted exactly once."
+sql  = "SELECT count(*) - count(DISTINCT unique_key) FROM raw_311"
+
+[[checks]]
+name = "valid range: community board is Manhattan CB3"
+why  = "A community board other than Manhattan CB3 would indicate the filter applied to the API is not working."
+sql  = """
+SELECT count(*) FROM raw_311
+WHERE community_board <> '03 MANHATTAN'
+   OR community_board IS NULL
+"""
+
+[[checks]]
+name = "allowed values: no 311 service requests are dated in the future"
+why  = "A future date means a data entry error."
+sql  = "SELECT count(*) FROM raw_311 WHERE created_date > now()::TIMESTAMP + INTERVAL 1 DAY"
+
+[[checks]]
+name = "freshness: newest complaint is under 7 days old"
+why  = "If the city stops updating 311 service requests to this dataset, we should notice, not publish stale data."
+sql  = "SELECT CASE WHEN max(created_date) >= now()::TIMESTAMP - INTERVAL 7 DAY THEN 0 ELSE 1 END FROM raw_311"
 
 
 # -----------------------------------------------------------------------------
@@ -116,6 +233,8 @@ SELECT CASE
 #    a trend over time, a summary of key metrics, and a ranking.
 #    Next week's AI app answers questions from these tables.
 # -----------------------------------------------------------------------------
+
+# Tables for motor vehicle collision data related to Manhattan Community Board 3.
 
 # (a) The clean table: one row per crash
 [[tables]]
@@ -134,7 +253,7 @@ SELECT
     number_of_cyclist_killed,
     number_of_motorist_killed,
     collision_id
-FROM raw
+FROM raw_crashes
 WHERE zip_code <> 'UNSPECIFIED'      -- can't be placed in a zip code: dropped on purpose
 """
 
@@ -181,6 +300,72 @@ LIMIT 10
 """
 
 
+# Tables for 311 service request data related to Manhattan Community Board 3.
+
+
+# (a) The clean table: one row per service request
+[[tables]]
+name = "requests_311"
+sql = """
+SELECT
+    unique_key,
+    created_date,
+    closed_date,
+    agency,
+    complaint_type,
+    descriptor,
+    location_type,
+    incident_zip,
+    latitude,
+    longitude,
+    status
+FROM raw_311
+"""
+
+# (b) A trend: 311 service requests per complaint type per day, aka the Problem per day
+[[tables]]
+name = "request_by_type_day"
+sql = """
+SELECT
+    CAST(created_date AS DATE) AS complaint_date,
+    complaint_type,
+    COUNT(*) AS service_requests
+FROM requests_311
+GROUP BY complaint_date, complaint_type
+"""
+
+# (c) Key metrics: one row per descriptor, aka Problem Detail
+[[tables]]
+name = "request_detail_summary"
+sql = """
+SELECT agency,
+       complaint_type,
+       descriptor,
+       count(*) AS service_requests,
+       round(
+           count(*) / count(DISTINCT CAST(created_date AS DATE)), 1
+       ) AS avg_per_day,
+       round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct_of_problems,
+       count(DISTINCT CAST(created_date AS DATE)) AS days_affected
+FROM requests_311
+GROUP BY agency, complaint_type, descriptor
+ORDER BY agency, descriptor DESC
+"""
+
+# (d) A ranking: the 10 days with the most complaints
+[[tables]]
+name = "requests_top_days"
+sql = """
+SELECT
+    CAST(created_date AS DATE) AS complaint_date,
+    COUNT(*) AS total_service_requests
+FROM requests_311
+GROUP BY complaint_date
+ORDER BY total_service_requests DESC
+LIMIT 10
+"""
+
+
 # -----------------------------------------------------------------------------
 # 4. REPORT (optional): questions the pipeline answers at the end of each run
 #    Each is a plain-English question and the SQL that answers it, using the
@@ -211,4 +396,32 @@ SELECT crash_date, sum(crashes)::INT AS crashes
 FROM crashes_by_zip_day
 GROUP BY crash_date
 ORDER BY crashes DESC
+"""
+
+[[report]]
+question = "What specific problem is most common in Manhattan Community Board 3?"
+sql = """
+SELECT agency, complaint_type, descriptor, service_requests, avg_per_day, pct_of_problems, days_affected
+FROM request_detail_summary
+ORDER BY service_requests DESC
+"""
+
+[[report]]
+question = "What days had the most 311 service requests?"
+sql = """
+SELECT complaint_date, total_service_requests
+FROM requests_top_days
+ORDER BY total_service_requests DESC
+LIMIT 5
+"""
+
+[[report]]
+question = "How did the number of 311 service requests change over time by complaint type?"
+sql = """
+SELECT
+    complaint_date,
+    complaint_type,
+    service_requests
+FROM request_by_type_day
+ORDER BY complaint_date, complaint_type
 """

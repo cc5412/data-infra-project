@@ -11,7 +11,7 @@
 
 # What people see at the top of your app
 title       = "Car crashes in NYC this month"
-description = "Ask about motor vehicle collisions that occurred in NYC 311 in the last 30 days."
+description = "Ask about motor vehicle collisions that occurred in NYC in the last 30 days."
 
 # Three to five questions your app answers well. They show up as buttons.
 # Tip: start with the findings from docs/findings.md.
@@ -36,7 +36,6 @@ max_rows = 200
 # Example: "Borough names are stored in capitals, like 'BRONX'."
 extra_instructions = """
 Borough names are stored in capital letters, like 'BRONX' and 'STATEN ISLAND'.
-"""
-instructions = """
+
 Categories of fatalities such as pedestrian deaths, cyclist deaths, and motorists deaths are known through counts > 0 for 'number_of_pedestrians_killed', 'number_of_cyclist_killed', and/or 'number_of_motorist_killed'.
 """

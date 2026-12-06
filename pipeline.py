@@ -174,15 +174,21 @@ class ValidationError(Exception):
     pass
 
 
-def load(con, df):
+def load(con, df, table_name):
     con.register("incoming", df)
-    con.sql("CREATE OR REPLACE TABLE raw AS SELECT * FROM incoming")    # replace, never append
+    con.sql(f"CREATE OR REPLACE TABLE {table_name} AS SELECT * FROM incoming")    # replace, never append
     con.unregister("incoming")
-    log("load", f"raw: {len(df)} rows, {len(df.columns)} columns")
+    log("load", f"{table_name}: {len(df)} rows, {len(df.columns)} columns")
 
 
-def validate(con, checks):
-    builtin = [{"name": "raw is not empty", "sql": "SELECT CASE WHEN count(*) > 0 THEN 0 ELSE 1 END FROM raw"}]
+def validate(con, checks, sources):
+    builtin = [
+    {
+        "name": f"{src['table']} is not empty",
+        "sql": f"SELECT CASE WHEN count(*) > 0 THEN 0 ELSE 1 END FROM {src['table']}"
+    }
+    for src in sources
+    ]
     failures = []
     for check in builtin + checks:
         try:
@@ -263,29 +269,46 @@ def read_settings():
     except tomllib.TOMLDecodeError as e:
         sys.exit(f"{SETTINGS_FILE} has a typo: {e}\n"
                  "Check quotes and brackets on that line. Text goes in \"double quotes\".")
-    kind = s.get("source", {}).get("type")
-    if kind not in EXTRACTORS:
-        sys.exit(f"In {SETTINGS_FILE}, [source] type must be one of {list(EXTRACTORS)}, not {kind!r}.")
+   
+    sources = s.get("sources", [])
+   
+    if not sources:
+        sys.exit(f"In {SETTINGS_FILE}, add at least one [[sources]] section.")
+
+    for src in sources:
+        kind = src.get("type")
+        if kind not in EXTRACTORS:
+            sys.exit(f"Source '{src.get('name')}' type must be one of {list(EXTRACTORS)}, not {kind!r}.")
+
+        if not src.get("table"):
+            sys.exit(f"Source '{src.get('name')}' is missing its table name.")
+
     return s
 
-
 def preview(settings):
-    src = settings["source"]
-    log("preview", f"asking {src.get('url', src.get('indicator'))} for a sample")
-    if src["type"] == "socrata":
-        df = EXTRACTORS["socrata"]({**src, "max_rows": 5})
-    else:
-        df = EXTRACTORS[src["type"]](src).head(5)
-    print("\nColumns (use these names in project.toml):")
-    for col, dtype in df.dtypes.items():
-        print(f"  {col:<30} {dtype}")
-    print("\nFirst rows:")
-    with pd.option_context("display.max_columns", 12, "display.width", 160):
-        print(df.head(5).to_string(index=False))
+    for src in settings["sources"]:
+        print("\n" + "=" * 70)
+        print(f"SOURCE: {src['name']} ({src['table']})")
+        print("=" * 70)
 
+        log("preview", f"asking {src.get('url', src.get('indicator'))} for a sample")
+
+        if src["type"] == "socrata":
+            df = EXTRACTORS["socrata"]({**src, "max_rows": 5})
+        else:
+            df = EXTRACTORS[src["type"]](src).head(5)
+
+        print("\nColumns (use these names in project.toml):")
+        for col, dtype in df.dtypes.items():
+            print(f"  {col:<30} {dtype}")
+
+        print("\nFirst rows:")
+        with pd.option_context("display.max_columns", 12, "display.width", 160):
+            print(df.head(5).to_string(index=False))
 
 def main():
     settings = read_settings()
+
     if "--preview" in sys.argv:
         preview(settings)
         return
@@ -293,25 +316,37 @@ def main():
     project = settings.get("project", {}).get("name", "my_project")
     started = time.time()
     log("start", f"pipeline for '{project}'")
-    con = duckdb.connect()                # a fresh in-memory database every run
+
+    con = duckdb.connect()
+
     try:
-        df = EXTRACTORS[settings["source"]["type"]](settings["source"])
-        load(con, df)
-        if os.environ.get("BREAK_IT", "").lower() == "true":
-            con.sql("DELETE FROM raw")
-            log("load", "BREAK_IT is on: emptied raw on purpose, to test the checks")
-        validate(con, settings.get("checks", []))
+        # EXTRACT and LOAD every source into its own raw table
+        for src in settings["sources"]:
+            log("extract", f"starting source '{src['name']}'")
+            df = EXTRACTORS[src["type"]](src)
+            load(con, df, src["table"])
+
+        # VALIDATE all raw tables
+        validate(con, settings.get("checks", []), settings["sources"])
+
+        # TRANSFORM the tables listed in project.toml
         transform(con, settings.get("tables", []))
+
+        # REPORT
         report(con, settings.get("report", []))
+
+        # PUBLISH
         publish(con, settings.get("tables", []), project)
+
     except ValidationError as e:
         log("STOPPED", f"{e}. Nothing was published; yesterday's tables are untouched.")
-        sys.exit(1)                       # a non-zero exit turns the GitHub Actions run red
+        sys.exit(1)
+
     except Exception as e:
         log("STOPPED", f"{type(e).__name__}: {e}")
         sys.exit(1)
-    log("done", f"success in {time.time() - started:.0f}s")
 
+    log("done", f"success in {time.time() - started:.0f}s")
 
 if __name__ == "__main__":
     main()
