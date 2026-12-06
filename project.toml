@@ -40,6 +40,12 @@ days_back = 30
 
 max_rows = 20000                # a safety limit on how many rows to fetch
 
+boundary_file  = "data/boundaries/Community_Districts_20261205.geojson"
+boundary_field = "boro_cd"
+boundary_value = "103"
+boundary_flag  = "in_cb3"
+
+
 # SECOND SOURCE: NYC 311 complaints relevant to Manhattan CB3
 
 [[sources]]
@@ -194,6 +200,13 @@ SELECT CASE
         FROM raw_crashes
 """
 
+# Check that CB3 boundary is working.
+
+[[checks]]
+name = "spatial join: some crashes fall inside CB3"
+why  = "Zero crashes in CB3 over 30 days means the boundary join failed (wrong file or swapped coordinates), not that the streets are safe."
+sql  = "SELECT CASE WHEN count(*) FILTER (WHERE in_cb3) > 0 THEN 0 ELSE 1 END FROM raw_crashes"
+
 # 5 checks for 311 data.
 
 [[checks]]
@@ -236,7 +249,7 @@ sql  = "SELECT CASE WHEN max(created_date) >= now()::TIMESTAMP - INTERVAL 7 DAY 
 
 # Tables for motor vehicle collision data related to Manhattan Community Board 3.
 
-# (a) The clean table: one row per crash
+# (a) The clean table: one row per crash, citywide. in_cb3 marks crashes inside Manhattan CB3.
 [[tables]]
 name = "car_crashes"
 sql = """
@@ -252,9 +265,9 @@ SELECT
     number_of_pedestrians_killed,
     number_of_cyclist_killed,
     number_of_motorist_killed,
-    collision_id
+    collision_id,
+    in_cb3
 FROM raw_crashes
-WHERE zip_code <> 'UNSPECIFIED'      -- can't be placed in a zip code: dropped on purpose
 """
 
 # (b) A trend: crashes per zip code per day
@@ -263,6 +276,7 @@ name = "crashes_by_zip_day"
 sql  = """
 SELECT zip_code, crash_date, count(*) AS crashes
 FROM car_crashes
+WHERE zip_code IS NOT NULL
 GROUP BY zip_code, crash_date
 """
 
@@ -299,6 +313,36 @@ ORDER BY total_fatalities DESC
 LIMIT 10
 """
 
+# Tables for crashes in Manhattna Community Board 3,  built from the citywide car_crashes table.
+
+[[tables]]
+name = "cb3_crashes_by_day"
+sql = """
+SELECT
+    CAST(crash_date AS DATE) AS crash_day,
+    count(*) AS crashes,
+    SUM(number_of_persons_injured) AS injuries,
+    SUM(number_of_persons_killed) AS deaths,
+    SUM(number_of_pedestrians_killed) AS pedestrian_fatalities,
+FROM car_crashes
+WHERE in_cb3
+GROUP BY crash_day
+"""
+
+[[tables]]
+name = "cb3_crashes_by_street"
+sql = """
+SELECT
+    on_street_name,
+    count(*) AS crashes,
+    SUM(number_of_persons_injured) AS injuries,
+    SUM(number_of_persons_killed) AS deaths,
+    SUM(number_of_pedestrians_killed) AS pedestrian_fatalities,
+FROM car_crashes
+WHERE in_cb3
+GROUP BY on_street_name
+ORDER BY crashes DESC
+"""
 
 # Tables for 311 service request data related to Manhattan Community Board 3.
 

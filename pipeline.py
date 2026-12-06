@@ -17,6 +17,7 @@ How to run it (in your Codespace terminal):
 GitHub Actions runs `python pipeline.py` every day (see .github/workflows/pipeline.yml).
 """
 
+import json
 import os
 import sys
 import time
@@ -26,6 +27,9 @@ from datetime import datetime, timezone, timedelta
 import duckdb
 import pandas as pd
 import requests
+from shapely import contains_xy
+from shapely.geometry import shape
+from shapely.ops import unary_union
 
 SETTINGS_FILE = os.environ.get("PROJECT_FILE", "project.toml")
 
@@ -85,6 +89,30 @@ def flatten(rows):
     df.columns = [c.replace(".", "_") for c in df.columns]
     return df
 
+def add_boundary_flag(df, src):
+    """Add a True/False column: does each row's lat/lon fall inside a boundary from a GeoJSON file?
+    Rows with no usable coordinates get NULL (neither inside nor outside)."""
+    path, field = src["boundary_file"], src["boundary_field"]
+    value, flag = str(src["boundary_value"]), src.get("boundary_flag", "in_boundary")
+    lat_col, lon_col = src.get("lat_column", "latitude"), src.get("lon_column", "longitude")
+
+    with open(path, encoding="utf-8") as f:
+        features = json.load(f)["features"]
+    matches = [x for x in features if str(x["properties"].get(field)) == value]
+    if not matches:
+        raise ValueError(f"no feature in {path} has {field} = {value!r}")
+    area = unary_union([shape(x["geometry"]) for x in matches])
+
+    lat = pd.to_numeric(df[lat_col], errors="coerce")
+    lon = pd.to_numeric(df[lon_col], errors="coerce")
+    has_xy = lat.notna() & lon.notna()
+
+    inside = pd.Series(pd.NA, index=df.index, dtype="boolean")
+    inside.loc[has_xy] = contains_xy(area, lon[has_xy].to_numpy(), lat[has_xy].to_numpy())  # x = lon, y = lat
+    df[flag] = inside
+    log("extract", f"{flag}: {int(inside.fillna(False).sum())} of {len(df)} rows inside {field} {value}; "
+                   f"{int((~has_xy).sum())} rows had no coordinates")
+    return df
 
 # ----------------------------------------------------------------------------
 # Step 1: EXTRACT, one function per kind of API
@@ -115,7 +143,10 @@ def extract_socrata(src):
     for col in src.get("columns", []):               # Socrata leaves out fields that are empty
         if col not in df.columns:
             df[col] = None
-    return auto_types(df, src.get("keep_as_text", []))
+        df = auto_types(df, src.get("keep_as_text", []))
+    if src.get("boundary_file"):                     # only runs for sources that ask for it
+        df = add_boundary_flag(df, src)
+    return df
 
 
 def extract_worldbank(src):

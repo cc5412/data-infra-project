@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install libraries
-        run: pip install "duckdb>=1.5,<2" "pandas>=2.2,<4" "requests>=2.32,<3"
+        run: pip install "duckdb>=1.5,<2" "pandas>=2.2,<4" "requests>=2.32,<3" "shapely>=2.2,<3"
 
       - name: Run the pipeline
         env:
