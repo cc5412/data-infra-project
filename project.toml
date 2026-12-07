@@ -36,9 +36,9 @@ columns = ["crash_date", "borough", "zip_code", "latitude", "longitude", "on_str
 
 # Optional: only recent rows. Remove these two lines to take all dates.
 date_column = "crash_date"
-days_back = 365
+days_back = 180
 
-max_rows = 100000                # a safety limit on how many rows to fetch
+max_rows = 50000                # a safety limit on how many rows to fetch
 
 boundary_file  = "data/boundaries/Community_Districts_20261205.geojson"
 boundary_field = "boro_cd"
@@ -126,7 +126,7 @@ AND (
 # Not including 'Truck Route Violation' under 'Traffic' because it is over 80% of complaints in a year.
 
 date_column = "created_date"
-days_back = 365
+days_back = 180
 max_rows = 50000
 
 
