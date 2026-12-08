@@ -63,6 +63,8 @@ columns = [
     "descriptor",
     "community_board",
     "incident_zip",
+    "incident_address",
+    "street_name",
     "latitude",
     "longitude",
     "status"
@@ -359,6 +361,8 @@ SELECT
     complaint_type,
     descriptor,
     incident_zip,
+    incident_address,
+    street_name,
     latitude,
     longitude,
     status

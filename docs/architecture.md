@@ -39,17 +39,17 @@ Pick three decisions you actually made. Good places to look: how much data to pu
 | Decision | What I chose | What I didn't choose | The tradeoff: what I gained, what I gave up |
 |---|---|---|---|
 | 1 | Pull crashes citywide and tag each with an `in_cb3` flag (point-in-polygon check against the CB3 boundary file), plus separate `cb3_` tables | Filtering to CB3 at the API, by ZIP code or a bounding box | Gained: citywide questions still work, the boundary is exact, and the AI can't forget a filter on the `cb3_` tables. Gave up: a faster pull and smaller raw_crashes table, stuck with a slower workflow and larger table than CB3 needs. |
-| 2 | Pull data from the last 180 days, which is fully replaced each day | 365 days, or 30 days | Gained: about 180 daily points (roughly 6 months), enough for a correlation to mean something, and the API answered reliably. Gave up: seasons and year-over-year questions. A one-year pull hit repeated server errors and timed out, while 30 days seemed too short of a time frame to be useful in a dashboard. |
-| 3 | Leave out 'Truck Route Violation' descriptor. I dropped this 311 filter because it made up over 80% of complaints in a year | Keep every Traffic descriptor | Gained: speeding, stoplight, noise and curb complaints aren't drowned out in counts and percent-of-total tables, and the pull is smaller. Gave up: 311 totals for CB3 understate traffic complaints. |
+| 2 | Pull data from the last 180 days, which is fully replaced each day | 365 days, or 30 days | Gained: about 180 daily points (roughly 6 months), enough for a correlation to mean something, and the API answered reliably. Gave up: seasons and year-over-year questions. A one-year pull hit repeated server errors and the GitHub workflow timed out, while 30 days seemed too short of a time frame to be useful in a dashboard. |
+| 3 | Leave out 'Truck Route Violation' descriptor | Keep every Traffic descriptor | Gained: descriptor was over 80% of complaints in a year, so speeding, stoplight, noise and curb complaints are no longer drowned out in counts and percent-of-total tables, and the pull is smaller. Gave up: 311 totals for CB3 understate traffic complaints. |
 
 ## What it handles well, and what it can't do
 
 **Handles well:** Ranking and count questions that a prebuilt table answers directly, such as "Which streets in CB3 had the most crashes and injuries?" (cb3_crashes_by_street). Every answer shows the SQL and rows behind it, so a reader can check it.
 
 **Known limits:**
-1. Only the last 180 days. It can't show seasons or year-over-year change, and crashes reach the city's data with a delay, so the newest days can look low. CB3 crash counts are minimums, because crashes with no coordinates can't be placed inside the boundary.
-2. 311 data covers CB3 only and only selected complaint types. Truck Route Violation is left out because it was over 80% of complaints. A 311 date is when someone reported a problem, not when it happened.
-3. The correlation and 50 meter proximity tables are rough. Complaint counts per day are small, the proximity table has no baseline of places without complaints, and correlation does not show cause.
+1. CB3 crash counts are minimums, because crashes with no coordinates can't be placed inside the boundary. The lack of precise geodata in every cell in both data sets makes it difficult to determine the precision of the analysis tables for CB3.
+2. A 311 date is when someone reported a problem, not when it happened. This ultimately makes the correlation tables a bit meaningless... which I realized after the fact.
+3. The 311 data lacks street information, which is how many users may want to query the data given the instructions imply it is When asked "On what street are we see the most accidents and the most 311 complaints?" the answer 
 
 ## What leaves my control
 
