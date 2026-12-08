@@ -8,7 +8,8 @@ Fill in every ____ and replace the (notes in brackets).
 
 **Project:** Manhattan Community Board 3 Street Safety: car crashes and 311 service requests
 
-**App:** https://nyc-car-crashes.streamlit.app/
+**App:** https://nyc-car-crashes.streamlit.app/  
+
 **Repo:** https://github.com/cc5412/data-infra-project
 
 **Who it's for and what it answers:** Manhattan CB3 staff and community members who want to know where crashes and traffic-related 311 complaints cluster in the Lower East Side, East Village and Chinatown.
