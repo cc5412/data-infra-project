@@ -38,13 +38,13 @@ max_rows = 200
 explain_instructions = """
 Use the same place name as the question (NYC, a borough, or Manhattan Community Board 3).
 
-If the rows hold a correlation, say whether it is weak (under about 0.3 in size), moderate, or strong, give the number of days compared, and say that correlation does not show that one thing causes the other. If fewer than 60 days were compared, say the sample is small.
-
 Borough names are stored in capital letters, like 'BRONX' and 'STATEN ISLAND'.
 
 Categories of fatalities such as pedestrian deaths, cyclist deaths, and motorists deaths are known through counts > 0 for 'number_of_pedestrians_killed', 'number_of_cyclist_killed', and/or 'number_of_motorist_killed'.
 
 Attempt to query clean tables, car_crashes and requests_311, when an answer may not be readily available in one of the other tables built from those two.
+
+If the rows hold a correlation, say whether it is weak (under about 0.3 in size), moderate, or strong, give the number of days compared, and say that correlation does not show that one thing causes the other. If fewer than 60 days were compared, say the sample is small.
 """
 
 extra_instructions = """
@@ -55,6 +55,7 @@ CRASHES: ALL OF NYC VS CB3
 - Prefer these CB3 tables when they hold the answer: cb3_crashes_by_day, cb3_crashes_by_street, cb3_daily_crash_vs_311, cb3_crash_311_correlation, cb3_complaint_crash_proximity.
 - Queries may ask about fatality in terms of the percent of car crashes that result in deaths.
 - In queries, consider safer to be imply less death, less injuries, or less crashes overall.
+- Use crashes_deaths_top_zips when asked about zip codes, otherwise a car_crashes is better for borough wide questions.
 
 311 COMPLAINTS
 - Service requests, SR, requests, and complaints are indicate the same the thing, which is a submitted 311 service request.
