@@ -34,11 +34,20 @@ max_rows = 200
 
 # Extra instructions for the AI that writes the SQL.
 # Column meanings belong in docs/data_dictionary.md; rules for HOW to answer belong here.
-extra_instructions = """
+
+explain_instructions = """
+Use the same place name as the question (NYC, a borough, or Manhattan Community Board 3).
+
+If the rows hold a correlation, say whether it is weak (under about 0.3 in size), moderate, or strong, give the number of days compared, and say that correlation does not show that one thing causes the other. If fewer than 60 days were compared, say the sample is small.
+
 Borough names are stored in capital letters, like 'BRONX' and 'STATEN ISLAND'.
 
 Categories of fatalities such as pedestrian deaths, cyclist deaths, and motorists deaths are known through counts > 0 for 'number_of_pedestrians_killed', 'number_of_cyclist_killed', and/or 'number_of_motorist_killed'.
 
+Attempt to query clean tables, car_crashes and requests_311, when an answer may not be readily available in one of the other tables built from those two.
+"""
+
+extra_instructions = """
 CRASHES: ALL OF NYC VS CB3
 - car_crashes, crashes_by_zip_day, crashes_borough_summary and crashes_deaths_top_zips cover all of NYC.
 - car_crashes has a boolean column in_cb3: TRUE if the crash happened inside Manhattan Community Board 3 (CB3), FALSE if outside, and NULL if the crash had no coordinates.
@@ -64,10 +73,4 @@ CHARTS AND MAPS
 - For questions about correlation, use cb3_crash_311_correlation and set chart to "none".
 - For a map of complaint locations when crashes are also mentioned in the question, use cb3_complaint_crash_proximity: select latitude, longitude, descriptor, complaint_day, then crashes_within_50m as the first number column. Do not select unique_key.
 - Maps about service requests not explicitly asking for crash info should not used combined tables.
-"""
-
-explain_instructions = """
-Use the same place name as the question (NYC, a borough, or Manhattan Community Board 3).
-
-If the rows hold a correlation, say whether it is weak (under about 0.3 in size), moderate, or strong, give the number of days compared, and say that correlation does not show that one thing causes the other. If fewer than 60 days were compared, say the sample is small.
 """

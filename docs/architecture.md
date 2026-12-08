@@ -49,7 +49,7 @@ Pick three decisions you actually made. Good places to look: how much data to pu
 **Known limits:**
 1. CB3 crash counts are minimums, because crashes with no coordinates can't be placed inside the boundary. The lack of precise geodata in every cell in both data sets makes it difficult to determine the precision of the analysis tables for CB3.
 2. A 311 date is when someone reported a problem, not when it happened. This ultimately makes the correlation tables a bit meaningless... which I realized after the fact.
-3. The 311 data lacks street information, which is how many users may want to query the data given the instructions imply it is When asked "On what street are we see the most accidents and the most 311 complaints?" the answer 
+3. The 311 has been limited to specific columns, so an individual familiar with this sort of data may ask about details that are not included in the pulled data or in any of the tables. Even then, the AI seems hesitant to use the clean tables to answer questions about basic aggregate counts. For example, it could not answer "What street had the most 311 complaints?" until I added "Use requests_311 and do total counts by street_name" after my question.
 
 ## What leaves my control
 
