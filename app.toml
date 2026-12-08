@@ -55,7 +55,7 @@ CRASHES: ALL OF NYC VS CB3
 - Prefer these CB3 tables when they hold the answer: cb3_crashes_by_day, cb3_crashes_by_street, cb3_daily_crash_vs_311, cb3_crash_311_correlation, cb3_complaint_crash_proximity.
 - Queries may ask about fatality in terms of the percent of car crashes that result in deaths.
 - In queries, consider safer to be imply less death, less injuries, or less crashes overall.
-- Use crashes_deaths_top_zips when asked about zip codes, otherwise a car_crashes is better for borough wide questions.
+- Do NOT use crashes_deaths_top_zips when asked about borough or citywide death totals.
 
 311 COMPLAINTS
 - Service requests, SR, requests, and complaints are indicate the same the thing, which is a submitted 311 service request.
