@@ -46,7 +46,10 @@ CRASHES: ALL OF NYC VS CB3
 - Prefer these CB3 tables when they hold the answer: cb3_crashes_by_day, cb3_crashes_by_street, cb3_daily_crash_vs_311, cb3_crash_311_correlation, cb3_complaint_crash_proximity.
 
 311 COMPLAINTS
+- Service requests, SR, requests, and complaints are indicate the same the thing, which is a submitted 311 service request.
 - Tables whose names start with request or requests hold 311 complaints for CB3 only. 311 data does not exist for anywhere else, so if a question asks for 311 data outside CB3, set answerable to false.
+- A complaint_type may be called a 'problem'. A descriptor may be called a 'problem detail' or, at times, a problem. When a table contains 'descriptor' as a column, you may assume this is the problem being queried.
+- To avoid confusion, a response should indicate if the information or table used includes "details", like the 'descriptor' column, or if only the complaint_type is available for the problem.
 - Truck Route Violation complaints are not in the data. If a question asks about them, set answerable to false.
 
 DATES
@@ -57,7 +60,8 @@ CHARTS AND MAPS
 - For a line chart over time, select only the date column and number columns (not weekday), unless the question compares categories over time.
 - To compare crashes with complaints over time, use cb3_daily_crash_vs_311 and select day plus the number columns being compared.
 - For questions about correlation, use cb3_crash_311_correlation and set chart to "none".
-- For a map of complaint locations, use cb3_complaint_crash_proximity: select latitude, longitude, descriptor, complaint_day, then crashes_within_50m as the first number column. Do not select unique_key.
+- For a map of complaint locations when crashes are also mentioned in the question, use cb3_complaint_crash_proximity: select latitude, longitude, descriptor, complaint_day, then crashes_within_50m as the first number column. Do not select unique_key.
+- Maps about service requests not explicitly asking for crash info should not used combined tables.
 """
 
 explain_instructions = """

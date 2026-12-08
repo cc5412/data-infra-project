@@ -74,6 +74,6 @@ Graded on: functionality (it works, live), design integrity (the parts fit toget
 - [x] App works at its public URL; every answer shows its SQL and rows
 - [x] `docs/app_evaluation.md` complete, including a tested improvement
 - [x] At least one improvement pushed after peer review
-- [ ] `docs/architecture.md`: one page, three decisions, limits, what leaves your control, AI use
-- [ ] Repo URL, app URL and note submitted on CourseWorks
+- [x] `docs/architecture.md`: one page, three decisions, limits, what leaves your control, AI use
+- [x] Repo URL, app URL and note submitted on CourseWorks
 - [x] No keys or tokens anywhere in your repo
