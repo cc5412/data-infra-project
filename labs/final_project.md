@@ -68,12 +68,12 @@ Graded on: functionality (it works, live), design integrity (the parts fit toget
 ## Final checklist
 
 - [x] Pipeline: daily schedule on; the latest runs are green
-- [ ] At least five checks in `project.toml`, each with a `why`
-- [ ] Data dictionary covers every table in `project.toml`
+- [x] At least five checks in `project.toml`, each with a `why`
+- [x] Data dictionary covers every table in `project.toml`
 - [ ] `app.toml`: title, description and 3–5 example questions written for a non-technical reader
 - [ ] App works at its public URL; every answer shows its SQL and rows
 - [ ] `docs/app_evaluation.md` complete, including a tested improvement
-- [ ] At least one improvement pushed after peer review
+- [x] At least one improvement pushed after peer review
 - [ ] `docs/architecture.md`: one page, three decisions, limits, what leaves your control, AI use
 - [ ] Repo URL, app URL and note submitted on CourseWorks
-- [ ] No keys or tokens anywhere in your repo
+- [x] No keys or tokens anywhere in your repo

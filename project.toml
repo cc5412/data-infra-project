@@ -61,7 +61,6 @@ columns = [
     "agency",
     "complaint_type",
     "descriptor",
-    "location_type",
     "community_board",
     "incident_zip",
     "latitude",
@@ -87,7 +86,6 @@ AND (
             (
                 complaint_type = 'Sidewalk Condition'
                 AND descriptor = 'Broken Sidewalk'
-                AND location_type IN ('Overpass', 'Sidewalk')
             )
         )
     )
@@ -360,7 +358,6 @@ SELECT
     agency,
     complaint_type,
     descriptor,
-    location_type,
     incident_zip,
     latitude,
     longitude,
@@ -497,9 +494,9 @@ SELECT 'Chronic Stoplight Violation', '7-day rolling totals',
        round(corr(crashes_7d, stoplight_7d) FILTER (WHERE window_days = 7), 2) FROM d
 """
 
-# (c) One row per chronic speeding / stoplight complaint: CB3 crashes within 150 m of it.
+# (c) One row per chronic speeding / stoplight complaint: CB3 crashes within 50 m of it.
 #     Distance is approximate (1 degree latitude is about 111,000 m, 1 degree longitude about 84,000 m at NYC's latitude).
-#     To change the radius, edit the 150 below and the column names.
+#     To change the radius, edit the 50 below and the column names.
 [[tables]]
 name = "cb3_complaint_crash_proximity"
 sql = """
@@ -520,14 +517,14 @@ SELECT
     c.descriptor,
     c.latitude,
     c.longitude,
-    count(k.collision_id) AS crashes_within_150m,
-    coalesce(sum(k.number_of_persons_injured), 0) AS injuries_within_150m,
-    coalesce(sum(k.number_of_persons_killed), 0) AS deaths_within_150m
+    count(k.collision_id) AS crashes_within_50m,
+    coalesce(sum(k.number_of_persons_injured), 0) AS injuries_within_50m,
+    coalesce(sum(k.number_of_persons_killed), 0) AS deaths_within_50m
 FROM c
 LEFT JOIN k
   ON sqrt(pow((c.latitude - k.latitude) * 111000, 2) + pow((c.longitude - k.longitude) * 84000, 2)) <= 150
 GROUP BY c.unique_key, c.complaint_day, c.descriptor, c.latitude, c.longitude
-ORDER BY crashes_within_150m DESC
+ORDER BY crashes_within_50m DESC
 """
 
 # -----------------------------------------------------------------------------
@@ -601,7 +598,7 @@ ORDER BY descriptor, comparison
 [[report]]
 question = "Which chronic speeding or stoplight complaint locations have the most crashes within 150 meters?"
 sql = """
-SELECT complaint_day, descriptor, crashes_within_150m, injuries_within_150m, deaths_within_150m
+SELECT complaint_day, descriptor, crashes_within_50m, injuries_within_50m, deaths_within_50m
 FROM cb3_complaint_crash_proximity
-ORDER BY crashes_within_150m DESC
+ORDER BY crashes_within_50m DESC
 """
