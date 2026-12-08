@@ -10,8 +10,8 @@
 # =============================================================================
 
 # What people see at the top of your app
-title       = "Street safety in NYC and Manhattan CB3"
-description = "Ask about recent motor vehicle collisions across NYC and in Manhattan Community Board 3 (CB3), and about 311 complaints in CB3: curb and sidewalk conditions, vehicle noise, speeding, and stoplight violations."
+title       = "Car Crashes in NYC & Pedestrian Safety Conditions in Manhattan CB3"
+description = "Ask about recent motor vehicle collisions across NYC and in Manhattan Community Board 3 (CB3), and about 311 complaints in CB3: curb and sidewalk conditions, vehicle noise, speeding, and stoplight violations. Information in this application only goes back 180 days."
 
 # Up to six questions your app answers well. They show up as buttons.
 examples = [
