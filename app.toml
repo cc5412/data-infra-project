@@ -47,16 +47,20 @@ CRASHES: ALL OF NYC VS CB3
 
 311 COMPLAINTS
 - Tables whose names start with request or requests hold 311 complaints for CB3 only. 311 data does not exist for anywhere else, so if a question asks for 311 data outside CB3, set answerable to false.
+- Truck Route Violation complaints are not in the data. If a question asks about them, set answerable to false.
 
 DATES
 - Use current_date for today. "The last month" means the most recent 30 days: crash_date >= current_date - INTERVAL 30 DAY (created_date for 311).
+- The tables hold the last 180 days. If a question gives no time period, use all rows. Do not limit to 30 days unless the question says "last month" or "last 30 days".
 
 CHARTS AND MAPS
 - For a line chart over time, select only the date column and number columns (not weekday), unless the question compares categories over time.
 - To compare crashes with complaints over time, use cb3_daily_crash_vs_311 and select day plus the number columns being compared.
 - For questions about correlation, use cb3_crash_311_correlation and set chart to "none".
-- For a map of complaint locations, use cb3_complaint_crash_proximity: select latitude, longitude, descriptor, complaint_day, then crashes_within_150m as the first number column. Do not select unique_key.
+- For a map of complaint locations, use cb3_complaint_crash_proximity: select latitude, longitude, descriptor, complaint_day, then crashes_within_50m as the first number column. Do not select unique_key.
+"""
 
+explain_instructions = """
 Use the same place name as the question (NYC, a borough, or Manhattan Community Board 3).
 
 If the rows hold a correlation, say whether it is weak (under about 0.3 in size), moderate, or strong, give the number of days compared, and say that correlation does not show that one thing causes the other. If fewer than 60 days were compared, say the sample is small.

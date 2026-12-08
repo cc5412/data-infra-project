@@ -1,14 +1,15 @@
 
-# Data dictionary · NYC Car Crashes and Manhattan CB3 311 Complaints
+# Data dictionary · NYC Car Crashes and 311 Service Requests in Manhattan CB3 
 
 ## Part 1 · About the project
 
-**Project:** Motor Vehicle Collisions as reported by the NYPD in the last year, by borough and ZIP code, and 311 service requests in Manhattan Community Board 3 (CB3: the Lower East Side, East Village and Chinatown). The two are compared in CB3.
+**Project:** Motor Vehicle Collisions as reported by the NYPD in the last 6 months by borough and ZIP code, and 311 service requests in Manhattan Community Board 3 (CB3: the Lower East Side, East Village and Chinatown). The two are compared in CB3.
 
-**Sources:** NYC Open Data, Motor Vehicle Collisions - Crashes (dataset h9gi-nx95), https://data.cityofnewyork.us/resource/h9gi-nx95.json
- NYC Open Data, 311 Service Requests from 2010 to Present (dataset erm2-nwe9), https://data.cityofnewyork.us/resource/erm2-nwe9.json
+**Sources:**
+- NYC Open Data, Motor Vehicle Collisions - Crashes (dataset h9gi-nx95), https://data.cityofnewyork.us/resource/h9gi-nx95.json
+- NYC Open Data, 311 Service Requests from 2010 to Present (dataset erm2-nwe9), https://data.cityofnewyork.us/resource/erm2-nwe9.json
 
-**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 365 days of data, so older days drop off.
+**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 180 days of data, so older days drop off.
 
 **Citywide vs CB3:**
 - The crash tables `car_crashes`, `crashes_by_zip_day`, `crashes_borough_summary` and `crashes_deaths_top_zips` cover all of NYC.
@@ -30,7 +31,6 @@
 | Traffic | NYPD | Chronic Speeding, Chronic Stoplight Violation, Congestion/Gridlock, Drag Racing |
  
 - Crashes with no ZIP code, or with ZIP code "UNSPECIFIED", are left out of the three ZIP-based tables (`crashes_by_zip_day`, `crashes_borough_summary`, `crashes_deaths_top_zips`), because they can't be placed in a ZIP code. They are still in `car_crashes`.
-- Only these injury and fatality counts are kept: number_of_persons_injured, number_of_persons_killed, number_of_pedestrians_killed, number_of_cyclist_killed and number_of_motorist_killed.
  
 ---
 
@@ -47,7 +47,7 @@
 
 | Column | Type | What it means | Units or allowed values | Example |
 |---|---|---|---|---|
-| crash_date | timestamp | When the crash occurred | New York time; the time of day is always 00:00:00 | 2026-11-15 00:00:00 
+| crash_date | timestamp | When the crash occurred | New York time; the time of day is always 00:00:00 | 2026-11-15 00:00:00 |
 | borough | text | Borough the crash occurred in | BRONX, BROOKLYN, MANHATTAN, QUEENS, STATEN ISLAND; can be empty | BRONX |
 | zip_code | text | ZIP code the crash occurred in | 5 digits; can be empty | 10467 |
 | latitude | number | Latitude of the crash location | Decimal degrees; can be empty | 40.844975 |
@@ -271,15 +271,16 @@
 4.  Crashes are added to the city's data with a delay, so the newest days can look lower than they really are.
 5. CB3 crash tables leave out crashes with no latitude and longitude, because they can't be placed inside or outside CB3. The CB3 count is therefore a minimum.
 6. 311 data covers CB3 only, and only the complaint types listed in Part 1. It says nothing about the rest of the city or about other kinds of 311 complaints.
+7. The descriptor of "Truck Route Violation" for "Traffice problems" is excluded on purpose, since it was over 80% of complaints.
 7. A 311 request date is when someone reported a problem, not when it happened. "Chronic" complaints describe problems that happen again and again, so the date can't be matched to a specific event.
 8. Crashes and complaints counted on the same day or near the same place may be linked or may not be. A correlation does not show that one causes the other. With about 180 days of data, correlations are rough, and small numbers of complaints make them unstable.
 9. The 50 meter distance in `cb3_complaint_crash_proximity` is an approximation, and the table does not compare against places with no complaints.
 
 ## Part 4 · Example questions it can answer
 
-2. How many people have died in NYC from car crashes in the last month? (car_crashes)
-3. Which ten ZIP codes had the highest number of fatalities? (crashes_deaths_top_zips)
-6. Which streets in CB3 had the most crashes and injuries? (cb3_crashes_by_street)
-6. What are the most common 311 complaints in CB3? (request_detail_summary)
-7. Do CB3 crashes and chronic speeding complaints happen on the same days? (cb3_daily_crash_vs_311, cb3_crash_311_correlation)
-8. Where are the chronic speeding and stoplight complaints in CB3 near the most crashes? (cb3_complaint_crash_proximity) 
+1. How many people have died in NYC from car crashes in the last month? (car_crashes)
+2. Which ten ZIP codes had the highest number of fatalities? (crashes_deaths_top_zips)
+3. Which streets in CB3 had the most crashes and injuries? (cb3_crashes_by_street)
+4. What are the most common 311 complaints in CB3? (request_detail_summary)
+5. Do CB3 crashes and chronic speeding complaints happen on the same days? (cb3_daily_crash_vs_311, cb3_crash_311_correlation)
+6. Where are the chronic speeding and stoplight complaints in CB3 near the most crashes? (cb3_complaint_crash_proximity)

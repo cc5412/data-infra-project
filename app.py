@@ -286,6 +286,11 @@ def chart_for(df, prefer=None):
         if series:
             enc["color"] = alt.Color(series[0], title=series[0])
         return alt.Chart(df).mark_line(point=True).encode(**enc).properties(width="container", height=280)
+    if (cats or dates) and len(df) <= 30 and prefer != "line":
+        x = (cats or dates)[0]
+        return (alt.Chart(df).mark_bar().encode(
+                    x=alt.X(x, sort=None, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
+                .properties(width="container", height=280))
     return None
 
 

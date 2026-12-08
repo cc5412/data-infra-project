@@ -38,7 +38,7 @@ columns = ["crash_date", "borough", "zip_code", "latitude", "longitude", "on_str
 date_column = "crash_date"
 days_back = 180
 
-max_rows = 50000                # a safety limit on how many rows to fetch
+max_rows = 80000                # a safety limit on how many rows to fetch
 
 boundary_file  = "data/boundaries/Community_Districts_20261205.geojson"
 boundary_field = "boro_cd"
@@ -522,7 +522,7 @@ SELECT
     coalesce(sum(k.number_of_persons_killed), 0) AS deaths_within_50m
 FROM c
 LEFT JOIN k
-  ON sqrt(pow((c.latitude - k.latitude) * 111000, 2) + pow((c.longitude - k.longitude) * 84000, 2)) <= 150
+  ON sqrt(pow((c.latitude - k.latitude) * 111000, 2) + pow((c.longitude - k.longitude) * 84000, 2)) <= 50
 GROUP BY c.unique_key, c.complaint_day, c.descriptor, c.latitude, c.longitude
 ORDER BY crashes_within_50m DESC
 """
@@ -596,7 +596,7 @@ ORDER BY descriptor, comparison
 """
 
 [[report]]
-question = "Which chronic speeding or stoplight complaint locations have the most crashes within 150 meters?"
+question = "Which chronic speeding or stoplight complaint locations have the most crashes within 50 meters?"
 sql = """
 SELECT complaint_day, descriptor, crashes_within_50m, injuries_within_50m, deaths_within_50m
 FROM cb3_complaint_crash_proximity
