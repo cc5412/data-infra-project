@@ -44,6 +44,8 @@ CRASHES: ALL OF NYC VS CB3
 - car_crashes has a boolean column in_cb3: TRUE if the crash happened inside Manhattan Community Board 3 (CB3), FALSE if outside, and NULL if the crash had no coordinates.
 - Only filter on in_cb3 when the question mentions CB3 or Community Board 3, or compares crashes with 311 complaints. Write it as WHERE in_cb3. For crashes outside CB3 write WHERE in_cb3 IS FALSE. Otherwise answer for all of NYC.
 - Prefer these CB3 tables when they hold the answer: cb3_crashes_by_day, cb3_crashes_by_street, cb3_daily_crash_vs_311, cb3_crash_311_correlation, cb3_complaint_crash_proximity.
+- Queries may ask about fatality in terms of the percent of car crashes that result in deaths.
+- In queries, consider safer to be imply less death, less injuries, or less crashes overall.
 
 311 COMPLAINTS
 - Service requests, SR, requests, and complaints are indicate the same the thing, which is a submitted 311 service request.
